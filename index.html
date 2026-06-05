@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Sleep Stage Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <style>
+        :root {
+            --bg: #020617;
+            --card: #020617;
+            --accent: #22c55e;
+            --accent-soft: rgba(34, 197, 94, 0.16);
+            --text-main: #e5e7eb;
+            --text-muted: #9ca3af;
+            --border-subtle: #1f2937;
+            --danger: #f97373;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: radial-gradient(circle at top, #020617, #020617 55%, #000 100%);
+            color: var(--text-main);
+        }
+
+        .page {
+            max-width: 1150px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+        }
+
+        h1 { font-size: 1.9rem; margin-bottom: 0.2rem; }
+        .tagline { font-size: 0.9rem; color: var(--text-muted); }
+
+        .card {
+            background: var(--card);
+            border-radius: 18px;
+            border: 1px solid var(--border-subtle);
+            padding: 18px 18px 20px;
+            box-shadow: 0 18px 45px rgba(15, 23, 42, 0.9);
+            margin-top: 16px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .chip {
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--accent-soft);
+            background: rgba(15, 23, 42, 0.9);
+            font-size: 0.75rem;
+            color: var(--accent);
+        }
+
+        .input-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="file"] {
+            max-width: 260px;
+            padding: 6px;
+            border-radius: 999px;
+            background: #020617;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            border: 1px dashed var(--border-subtle);
+        }
+
+        button {
+            border: none;
+            border-radius: 999px;
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: #01110b;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .pill {
+            font-size: 0.75rem;
+            border-radius: 999px;
+            padding: 3px 9px;
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-muted);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr);
+            gap: 16px;
+            margin-top: 10px;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .metric {
+            padding: 10px;
+            border-radius: 14px;
+            background: #020617;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .metric-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+        }
+
+        .metric-value {
+            font-size: 1.15rem;
+            margin-top: 3px;
+        }
+
+        .metric-badge {
+            display: inline-block;
+            margin-top: 3px;
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.12);
+            color: var(--accent);
+        }
+
+        .metric-badge.bad {
+            background: rgba(248, 113, 113, 0.12);
+            color: var(--danger);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            margin-top: 4px;
+        }
+
+        th, td {
+            padding: 5px 4px;
+            border-bottom: 1px solid #111827;
+            text-align: left;
+        }
+
+        th { color: var(--text-muted); font-weight: 500; }
+
+        .hypnogram {
+            margin-top: 6px;
+            padding: 6px;
+            border-radius: 10px;
+            background: #020617;
+            border: 1px dashed #1f2937;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            max-height: 130px;
+            overflow-y: auto;
+            white-space: nowrap;
+        }
+
+        .hypno-stage {
+            display: inline-block;
+            padding: 2px 4px;
+            margin: 1px;
+            border-radius: 4px;
+            background: #111827;
+        }
+
+        .hypno-stage.W   { color: #f97373; }
+        .hypno-stage.N1  { color: #facc15; }
+        .hypno-stage.N2  { color: #22c55e; }
+        .hypno-stage.N3  { color: #38bdf8; }
+        .hypno-stage.REM { color: #a855f7; }
+
+        .recommendations { margin-top: 4px; font-size: 0.85rem; }
+        .rec-item { display: flex; gap: 6px; margin-top: 4px; }
+        .rec-dot {
+            width: 6px; height: 6px; border-radius: 999px;
+            background: var(--accent); margin-top: 7px;
+        }
+        .rec-warning .rec-dot { background: var(--danger); }
+
+        .muted { color: var(--text-muted); }
+
+        .json-box {
+            margin-top: 6px;
+            max-height: 200px;
+            overflow: auto;
+            background: #020617;
+            border-radius: 8px;
+            border: 1px solid #111827;
+            padding: 6px 8px;
+            font-size: 0.75rem;
+        }
+
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        @media (max-width: 800px) {
+            .grid-2 { grid-template-columns: minmax(0, 1fr); }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header>
+        <h1>Sleep Stage Classification Dashboard</h1>
+        <p class="tagline">
+            Upload a nocturnal EEG (EDF) and view both the raw prediction output
+            and an interpreted dashboard with metrics and recommendations.
+        </p>
+    </header>
+
+    <!-- 1. Input / Upload -->
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <strong>1. Upload EDF file</strong>
+                <div class="muted" style="font-size:0.8rem;">
+                    Use a Sleep-EDF / PSG recording. The backend runs your LSTM model (.h5).
+                </div>
+            </div>
+            <span class="chip">FastAPI · TensorFlow · EDF</span>
+        </div>
+
+        <div class="input-row">
+            <input type="file" id="edfFile" accept=".edf" />
+            <button id="analyzeBtn"><span id="btnLabel">Analyse Sleep</span></button>
+            <span id="statusText" class="muted" style="font-size:0.8rem;"></span>
+        </div>
+    </section>
+
+    <!-- 2. Output Dashboard -->
+    <section class="card" id="resultsCard" style="display:none;">
+        <div class="card-header">
+            <div>
+                <strong>2. Dashboard</strong>
+                <div id="fileInfo" class="muted" style="font-size:0.8rem;"></div>
+            </div>
+            <span class="pill" id="epochInfo"></span>
+        </div>
+
+        <div class="grid-2">
+            <!-- Left: metrics, hypnogram -->
+            <div>
+                <h3>Key metrics</h3>
+                <div class="metric-grid">
+                    <div class="metric">
+                        <div class="metric-label">Sleep efficiency</div>
+                        <div class="metric-value" id="seValue">–</div>
+                        <div class="metric-badge" id="seTag">–</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Total time</div>
+                        <div class="metric-value" id="ttValue">–</div>
+                        <div class="metric-badge">Recording</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Total sleep</div>
+                        <div class="metric-value" id="tstValue">–</div>
+                        <div class="metric-badge">Asleep</div>
+                    </div>
+                </div>
+
+                <h3 style="margin-top:14px;">Hypnogram (per 30s epoch)</h3>
+                <div id="hypnogram" class="hypnogram"></div>
+            </div>
+
+            <!-- Right: distribution, recommendations, raw JSON -->
+            <div>
+                <h3>Stage distribution</h3>
+                <table>
+                    <thead>
+                    <tr><th>Stage</th><th>Epochs</th><th>% of night</th></tr>
+                    </thead>
+                    <tbody id="stageTable"></tbody>
+                </table>
+
+                <h3 style="margin-top:14px;">Recommendations</h3>
+                <div id="recommendations" class="recommendations"></div>
+            </div>
+        </div>
+
+        <div style="margin-top:16px;">
+            <details>
+                <summary class="muted" style="cursor:pointer;font-size:0.82rem;">
+                    Show raw model output (JSON)
+                </summary>
+                <div class="json-box">
+                    <pre id="rawJson"></pre>
+                </div>
+            </details>
+        </div>
+    </section>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8000/predict";   // backend FastAPI
+
+    const fileInput   = document.getElementById("edfFile");
+    const analyzeBtn  = document.getElementById("analyzeBtn");
+    const btnLabel    = document.getElementById("btnLabel");
+    const statusText  = document.getElementById("statusText");
+
+    const resultsCard = document.getElementById("resultsCard");
+    const fileInfo    = document.getElementById("fileInfo");
+    const epochInfo   = document.getElementById("epochInfo");
+
+    const seValue = document.getElementById("seValue");
+    const seTag   = document.getElementById("seTag");
+    const ttValue = document.getElementById("ttValue");
+    const tstValue = document.getElementById("tstValue");
+
+    const hypnogramEl = document.getElementById("hypnogram");
+    const stageTable  = document.getElementById("stageTable");
+    const recContainer = document.getElementById("recommendations");
+    const rawJsonEl   = document.getElementById("rawJson");
+
+    analyzeBtn.addEventListener("click", async () => {
+        const file = fileInput.files[0];
+        if (!file) {
+            statusText.textContent = "Please choose an EDF file first.";
+            return;
+        }
+
+        statusText.textContent = "";
+        analyzeBtn.disabled = true;
+        btnLabel.textContent = "Analysing…";
+
+        try {
+            const form = new FormData();
+            form.append("file", file);
+
+            const res = await fetch(API_URL, { method: "POST", body: form });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error("Server error (" + res.status + "): " + text);
+            }
+
+            const data = await res.json();
+            renderResults(data);
+            statusText.textContent = "Analysis complete.";
+        } catch (err) {
+            console.error(err);
+            statusText.textContent = "Error: " + err.message;
+        } finally {
+            analyzeBtn.disabled = false;
+            btnLabel.textContent = "Analyse Sleep";
+        }
+    });
+
+    function renderResults(data) {
+        const meta = data.meta || {};
+        const summary = data.summary || {};
+        const epochs = data.epochs || [];
+
+        // Show card
+        resultsCard.style.display = "block";
+
+        // --- Input / meta reflected on dashboard ---
+        fileInfo.textContent =
+            (meta.file || "Uploaded file") +
+            " · epochs: " + (meta.n_epochs || epochs.length || 0) +
+            " · fs ≈ " + (meta.sampling_freq ? meta.sampling_freq.toFixed(1) + " Hz" : "–");
+
+        epochInfo.textContent =
+            (meta.n_epochs || epochs.length || 0) +
+            " epochs · " + (meta.epoch_sec || 30) + " s / epoch";
+
+        // --- Metrics ---
+        const totalTime = summary.total_time_min || 0;
+        const totalSleep = summary.total_sleep_time_min || 0;
+        const se = summary.sleep_efficiency || 0;
+
+        ttValue.textContent  = totalTime.toFixed(1) + " min";
+        tstValue.textContent = totalSleep.toFixed(1) + " min";
+        seValue.textContent  = (se * 100).toFixed(1) + " %";
+
+        seTag.classList.remove("bad");
+        if (se >= 0.85) {
+            seTag.textContent = "Excellent sleep";
+        } else if (se >= 0.75) {
+            seTag.textContent = "Moderate";
+        } else {
+            seTag.textContent = "Low efficiency";
+            seTag.classList.add("bad");
+        }
+
+        // --- Stage distribution table ---
+        const dist = summary.stage_distribution || {};
+        const stages = ["W", "N1", "N2", "N3", "REM"];
+        stageTable.innerHTML = "";
+        stages.forEach(stage => {
+            const sData = dist[stage] || { epochs: 0, percent: 0 };
+            const row = document.createElement("tr");
+            row.innerHTML = `
+                <td>${stage}</td>
+                <td>${sData.epochs}</td>
+                <td>${sData.percent.toFixed(1)} %</td>
+            `;
+            stageTable.appendChild(row);
+        });
+
+        // --- Hypnogram ---
+        hypnogramEl.innerHTML = "";
+        if (epochs.length === 0) {
+            hypnogramEl.textContent = "No epochs decoded.";
+        } else {
+            epochs.forEach(ep => {
+                const span = document.createElement("span");
+                const label = ep.stage_label || "?";
+                span.className = "hypno-stage " + label;
+                span.textContent = label;
+                span.title = "Epoch " + ep.index + " · " + label;
+                hypnogramEl.appendChild(span);
+            });
+        }
+
+        // --- Recommendations ---
+        renderRecommendations(summary);
+
+        // --- Raw JSON view (input & output together) ---
+        rawJsonEl.textContent = JSON.stringify(data, null, 2);
+    }
+
+    function renderRecommendations(summary) {
+        recContainer.innerHTML = "";
+
+        const se = summary.sleep_efficiency || 0;
+        const dist = summary.stage_distribution || {};
+        const n3Pct = (dist.N3 && dist.N3.percent) || 0;
+        const remPct = (dist.REM && dist.REM.percent) || 0;
+
+        const addRec = (text, isWarning = false) => {
+            const item = document.createElement("div");
+            item.className = "rec-item" + (isWarning ? " rec-warning" : "");
+            item.innerHTML = `
+                <div class="rec-dot"></div>
+                <div>${text}</div>
+            `;
+            recContainer.appendChild(item);
+        };
+
+        if (se >= 0.85) {
+            addRec("Your sleep efficiency looks strong. Maintain a consistent schedule and your current habits.");
+        } else if (se >= 0.75) {
+            addRec("Sleep efficiency is moderate. Try to reduce time in bed spent awake (limit screens / bright light before bed).");
+        } else {
+            addRec("Sleep efficiency is low. Improving sleep hygiene (consistent bed/wake times, dark quiet room) may help.", true);
+        }
+
+        if (n3Pct < 10) {
+            addRec("Deep sleep (N3) appears on the lower side. Gentle exercise in the daytime and relaxing pre-sleep routines can support deeper sleep.", true);
+        } else if (n3Pct > 25) {
+            addRec("You are getting a healthy amount of deep sleep. Keep up habits that support physical recovery.");
+        }
+
+        if (remPct < 15) {
+            addRec("REM sleep is a bit low. Avoid alcohol close to bedtime and keep your sleep schedule regular.");
+        } else if (remPct > 30) {
+            addRec("REM sleep is relatively high. If you experience vivid dreams or disturbances, discussing with a clinician can be helpful.");
+        }
+
+        if (!recContainer.children.length) {
+            addRec("Overall sleep architecture looks balanced. Continue with your current sleep routine.");
+        }
+    }
+</script>
+</body>
+</html>
